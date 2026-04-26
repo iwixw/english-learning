@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Мои тесты — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Мои тесты</h2>
+        <p class="text-muted mb-0">Управляйте своими тестами и просматривайте результаты учеников</p>
+    </div>
+    <a href="{{ url_for('create_test') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Создать тест
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-number">{{ tests | length }}</div>
+            <div class="stat-label">Всего тестов</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-number">{{ tests | selectattr('is_published') | list | length }}</div>
+            <div class="stat-label">Опубликовано</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            {% set total_results = namespace(count=0) %}
+            {% for t in tests %}
+                {% set total_results.count = total_results.count + t.results.count() %}
+            {% endfor %}
+            <div class="stat-number">{{ total_results.count }}</div>
+            <div class="stat-label">Прохождений</div>
+        </div>
+    </div>
+</div>
+
+{% if tests %}
+    <div class="row g-3">
+        {% for test in tests %}
+            <div class="col-md-6 col-lg-4">
+                <div class="test-card">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge badge-{{ test.difficulty }}">
+                            {{ {'easy': 'Лёгкий', 'medium': 'Средний', 'hard': 'Сложный'}[test.difficulty] }}
+                        </span>
+                        {% if test.is_published %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Опубликован</span>
+                        {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-eye-slash"></i> Черновик</span>
+                        {% endif %}
+                    </div>
+                    <div class="test-title">{{ test.title }}</div>
+                    <div class="test-meta">
+                        <i class="bi bi-question-circle"></i> {{ test.questions.count() }} вопросов
+                        &middot;
+                        <i class="bi bi-people"></i> {{ test.results.count() }} прохождений
+                    </div>
+                    {% if test.description %}
+                        <p class="text-muted small mb-2">{{ test.description[:100] }}{% if test.description|length > 100 %}...{% endif %}</p>
+                    {% endif %}
+                    <div class="test-actions">
+                        <a href="{{ url_for('edit_test', test_id=test.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i> Редактировать
+                        </a>
+                        <a href="{{ url_for('teacher_test_results', test_id=test.id) }}" class="btn btn-light btn-sm">
+                            <i class="bi bi-bar-chart"></i> Результаты
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="text-center py-5">
+        <div class="empty-state-icon"><i class="bi bi-journal-plus"></i></div>
+        <h5>У вас пока нет тестов</h5>
+        <p class="text-muted">Создайте свой первый тест для учеников</p>
+        <a href="{{ url_for('create_test') }}" class="btn btn-primary mt-1">
+            <i class="bi bi-plus-lg"></i> Создать тест
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

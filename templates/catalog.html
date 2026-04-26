@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог тестов — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-1">Каталог тестов</h2>
+    <p class="text-muted mb-0">Все опубликованные тесты платформы</p>
+</div>
+
+{% set cat_labels = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+
+{% if tests %}
+    <!-- Search & Filters -->
+    <div class="card mb-4 p-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text" style="background:#fafafe;border:1.5px solid var(--border);border-right:none;border-radius:var(--radius-sm) 0 0 var(--radius-sm);">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Поиск по названию..."
+                           style="border-left:none;border-radius:0 var(--radius-sm) var(--radius-sm) 0;">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="d-flex gap-1 flex-wrap" id="difficultyFilter">
+                    <button class="btn btn-sm filter-btn active" data-filter="all">Все</button>
+                    <button class="btn btn-sm filter-btn" data-filter="easy">Лёгкий</button>
+                    <button class="btn btn-sm filter-btn" data-filter="medium">Средний</button>
+                    <button class="btn btn-sm filter-btn" data-filter="hard">Сложный</button>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select id="categoryFilter" class="form-select form-select-sm">
+                    <option value="all">Все категории</option>
+                    <option value="grammar">Грамматика</option>
+                    <option value="vocabulary">Лексика</option>
+                    <option value="reading">Чтение</option>
+                    <option value="listening">Аудирование</option>
+                    <option value="mixed">Смешанный</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3" id="testsGrid">
+        {% for test in tests %}
+        <div class="col-md-6 col-lg-4 test-item"
+             data-title="{{ test.title | lower }}"
+             data-difficulty="{{ test.difficulty }}"
+             data-category="{{ test.category }}">
+            <div class="test-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex gap-1 flex-wrap">
+                        <span class="badge badge-{{ test.difficulty }}">
+                            {{ {'easy':'Лёгкий','medium':'Средний','hard':'Сложный'}[test.difficulty] }}
+                        </span>
+                        <span class="badge" style="background:#ede9fe;color:#5b21b6;">
+                            {{ cat_labels.get(test.category, '') }}
+                        </span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        {% if test.time_limit %}
+                            <span class="badge" style="background:#fef3c7;color:#92400e;">
+                                <i class="bi bi-clock"></i> {{ test.time_limit }}м
+                            </span>
+                        {% endif %}
+                        {% if not test.allow_retake %}
+                            <span class="badge" style="background:#fee2e2;color:#991b1b;" title="Повторное прохождение запрещено">
+                                <i class="bi bi-lock-fill"></i> 1 раз
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="test-title">{{ test.title }}</div>
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                    <a href="{{ url_for('author_page', teacher_id=test.author.id) }}" class="d-flex align-items-center gap-2 text-decoration-none author-link">
+                        <div style="width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:700;flex-shrink:0;">
+                            {{ test.author.username[0] | upper }}
+                        </div>
+                        <span class="small fw-600" style="color:var(--primary);">{{ test.author.username }}</span>
+                    </a>
+                    <span class="text-muted small">&middot; <i class="bi bi-question-circle"></i> {{ test.questions.count() }} вопр. &middot; <i class="bi bi-people"></i> {{ test.results.count() }}</span>
+                    {% if avg_ratings.get(test.id) %}
+                        {% set avg, cnt = avg_ratings[test.id] %}
+                        <span class="ms-auto d-flex align-items-center gap-1" style="font-size:.8rem;">
+                            {% for i in range(1,6) %}<i class="bi bi-star{% if avg >= i %}-fill{% elif avg >= i - 0.5 %}-half{% endif %}" style="color:#f59e0b;font-size:.75rem;"></i>{% endfor %}
+                            <span class="text-muted">{{ avg }} ({{ cnt }})</span>
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if test.description %}
+                    <p class="text-muted small mb-2">{{ test.description[:120] }}{% if test.description|length > 120 %}...{% endif %}</p>
+                {% endif %}
+
+                <div class="test-actions">
+                    {% if current_user.role == 'student' %}
+                        <a href="{{ url_for('take_test', test_id=test.id) }}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-play-fill"></i> Начать тест
+                        </a>
+                    {% elif current_user.role == 'teacher' %}
+                        <a href="{{ url_for('teacher_test_results', test_id=test.id) if test.teacher_id == current_user.id else '#' }}"
+                           class="btn btn-outline-primary btn-sm {% if test.teacher_id != current_user.id %}disabled{% endif %}">
+                            <i class="bi bi-bar-chart"></i>
+                            {% if test.teacher_id == current_user.id %}Мои результаты{% else %}Чужой тест{% endif %}
+                        </a>
+                    {% elif current_user.role == 'admin' %}
+                        <a href="{{ url_for('teacher_test_results', test_id=test.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-bar-chart"></i> Результаты
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div id="noResults" class="text-center py-5 d-none">
+        <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+        <h5>Ничего не найдено</h5>
+        <p class="text-muted">Попробуйте изменить запрос или фильтры</p>
+        <button class="btn btn-outline-primary btn-sm" onclick="resetFilters()">
+            <i class="bi bi-x-circle"></i> Сбросить
+        </button>
+    </div>
+
+{% else %}
+    <div class="text-center py-5">
+        <div class="empty-state-icon"><i class="bi bi-journal-x"></i></div>
+        <h5>Тестов пока нет</h5>
+        <p class="text-muted">Никто ещё не опубликовал тесты.</p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const searchInput    = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const diffBtns       = document.querySelectorAll('#difficultyFilter .filter-btn');
+    const items          = document.querySelectorAll('.test-item');
+    const noResults      = document.getElementById('noResults');
+    const grid           = document.getElementById('testsGrid');
+    let activeDiff = 'all';
+
+    function applyFilters() {
+        const query    = searchInput.value.toLowerCase().trim();
+        const category = categoryFilter.value;
+        let visible    = 0;
+        items.forEach(item => {
+            const ok = item.dataset.title.includes(query)
+                    && (activeDiff === 'all' || item.dataset.difficulty === activeDiff)
+                    && (category   === 'all' || item.dataset.category   === category);
+            item.style.display = ok ? '' : 'none';
+            if (ok) visible++;
+        });
+        noResults.classList.toggle('d-none', visible > 0);
+        grid.classList.toggle('d-none', visible === 0);
+    }
+
+    function resetFilters() {
+        searchInput.value = ''; categoryFilter.value = 'all'; activeDiff = 'all';
+        diffBtns.forEach(b => b.classList.remove('active'));
+        diffBtns[0].classList.add('active');
+        applyFilters();
+    }
+
+    diffBtns.forEach(btn => btn.addEventListener('click', () => {
+        diffBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeDiff = btn.dataset.filter;
+        applyFilters();
+    }));
+
+    searchInput.addEventListener('input', applyFilters);
+    categoryFilter.addEventListener('change', applyFilters);
+</script>
+
+<style>
+    .filter-btn {
+        border-radius: 99px !important; padding: .3rem .85rem;
+        font-weight: 600; font-size: .8rem;
+        border: 1.5px solid var(--border) !important;
+        background: #fff; color: var(--text-muted); transition: all .18s;
+    }
+    .filter-btn.active, .filter-btn:hover {
+        border-color: var(--primary) !important;
+        color: var(--primary); background: var(--primary-glow) !important;
+    }
+    .filter-btn[data-filter="easy"].active  { background:#d1fae5 !important; color:#065f46; border-color:#6ee7b7 !important; }
+    .filter-btn[data-filter="medium"].active{ background:#fef3c7 !important; color:#92400e; border-color:#fcd34d !important; }
+    .filter-btn[data-filter="hard"].active  { background:#ffe4e6 !important; color:#9f1239; border-color:#fda4af !important; }
+</style>
+{% endblock %}

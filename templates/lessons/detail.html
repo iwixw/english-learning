@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('lessons_list') }}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> К урокам
+    </a>
+</div>
+
+{% set level_colors = {'A1':'#10b981','A2':'#0ea5e9','B1':'#7c3aed','B2':'#f59e0b','C1':'#f43f5e'} %}
+{% set cat_labels   = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        <!-- Header card -->
+        <div class="card mb-4 overflow-hidden">
+            <div style="background:linear-gradient(135deg,#6d28d9,#0ea5e9);padding:2rem;color:#fff;">
+                <div class="d-flex gap-2 mb-3 flex-wrap">
+                    <span class="badge" style="background:rgba(255,255,255,0.25);color:#fff;font-size:.8rem;">
+                        {{ lesson.level }}
+                    </span>
+                    <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;font-size:.8rem;">
+                        <i class="bi bi-tag"></i> {{ cat_labels.get(lesson.category,'') }}
+                    </span>
+                </div>
+                <h4 class="fw-700 mb-2">{{ lesson.title }}</h4>
+                {% if lesson.description %}
+                <p style="opacity:.85;margin-bottom:.5rem;font-size:.95rem;">{{ lesson.description }}</p>
+                {% endif %}
+                <div class="d-flex align-items-center gap-2 mt-3" style="opacity:.8;font-size:.82rem;">
+                    <div style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.72rem;">
+                        {{ lesson.teacher.username[0]|upper }}
+                    </div>
+                    {{ lesson.teacher.username }}
+                    <span style="opacity:.6;">&middot; {{ lesson.created_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lesson content -->
+        <div class="card mb-4">
+            <div class="card-body p-4 p-md-5">
+                <div class="lesson-content" style="line-height:1.8;font-size:1rem;color:var(--text);">
+                    {{ lesson.content | safe_lesson }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('lessons_list') }}" class="btn btn-outline-primary">
+                <i class="bi bi-grid"></i> Все уроки
+            </a>
+            {% if current_user.role == 'student' %}
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary">
+                <i class="bi bi-play-fill"></i> К тестам
+            </a>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.lesson-content h1,.lesson-content h2,.lesson-content h3 {
+    color:var(--primary); font-weight:700; margin-top:1.8rem; margin-bottom:.7rem;
+}
+.lesson-content h2 { font-size:1.25rem; border-bottom:2px solid var(--border); padding-bottom:.4rem; }
+.lesson-content h3 { font-size:1.05rem; }
+.lesson-content p  { margin-bottom:1rem; }
+.lesson-content ul,.lesson-content ol { padding-left:1.5rem; margin-bottom:1rem; }
+.lesson-content li { margin-bottom:.4rem; }
+.lesson-content strong { color:var(--primary); }
+.lesson-content em { color:#7c3aed; font-style:italic; }
+.lesson-content code {
+    background:#f3f0ff; color:#6d28d9; padding:.15rem .4rem;
+    border-radius:5px; font-size:.88em; font-family:monospace;
+}
+.lesson-content blockquote {
+    border-left:4px solid #7c3aed; margin:1.2rem 0; padding:.8rem 1.2rem;
+    background:#f5f3ff; border-radius:0 8px 8px 0; color:#5b21b6;
+    font-style:italic;
+}
+.lesson-content table {
+    width:100%; border-collapse:collapse; margin:1.2rem 0;
+}
+.lesson-content th {
+    background:linear-gradient(135deg,#6d28d9,#0ea5e9); color:#fff;
+    padding:.6rem 1rem; text-align:left;
+}
+.lesson-content td {
+    padding:.5rem 1rem; border-bottom:1px solid var(--border);
+}
+.lesson-content tr:nth-child(even) td { background:#fafafe; }
+</style>
+{% endblock %}

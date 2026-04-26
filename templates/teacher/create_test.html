@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Создать тест — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="mb-4">
+            <a href="{{ url_for('teacher_dashboard') }}" class="text-decoration-none text-muted">
+                <i class="bi bi-arrow-left"></i> Назад к тестам
+            </a>
+        </div>
+
+        <div class="auth-card">
+            <h2><i class="bi bi-plus-circle"></i> Новый тест</h2>
+            <p class="subtitle">Заполните информацию о тесте, затем добавьте вопросы</p>
+
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="mb-3">
+                    {{ form.title.label(class="form-label") }}
+                    {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="Например: Present Simple — базовый тест") }}
+                    {% for error in form.title.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.description.label(class="form-label") }}
+                    {{ form.description(class="form-control", rows=3, placeholder="Краткое описание теста (необязательно)") }}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        {{ form.difficulty.label(class="form-label") }}
+                        {{ form.difficulty(class="form-select") }}
+                    </div>
+                    <div class="col-6">
+                        {{ form.category.label(class="form-label") }}
+                        {{ form.category(class="form-select") }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    {{ form.time_limit.label(class="form-label") }}
+                    <div class="input-group">
+                        {{ form.time_limit(class="form-control", placeholder="0") }}
+                        <span class="input-group-text">мин.</span>
+                    </div>
+                    <div class="form-text text-muted">0 — без ограничений по времени</div>
+                </div>
+
+                <div class="mb-4 p-3 rounded" style="background:var(--bg);border:1px solid var(--border);">
+                    <div class="form-check form-switch">
+                        {{ form.allow_retake(class="form-check-input", role="switch", id="allowRetake") }}
+                        <label class="form-check-label fw-600" for="allowRetake">
+                            {{ form.allow_retake.label.text }}
+                        </label>
+                    </div>
+                    <div class="form-text text-muted mt-1">
+                        Если выключено — ученик сможет пройти тест только один раз
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="bi bi-plus-lg"></i> Создать тест
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

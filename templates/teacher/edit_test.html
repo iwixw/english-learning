@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}{{ test.title }} — EnglishHub{% endblock %}
+
+{% set cat_labels = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('teacher_dashboard') }}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> Назад к тестам
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="mb-1">{{ test.title }}</h2>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge badge-{{ test.difficulty }}">
+                {{ {'easy':'Лёгкий','medium':'Средний','hard':'Сложный'}[test.difficulty] }}
+            </span>
+            <span class="badge" style="background:#ede9fe;color:#5b21b6;">
+                <i class="bi bi-tag"></i> {{ cat_labels.get(test.category, 'Смешанный') }}
+            </span>
+            {% if test.time_limit %}
+                <span class="badge" style="background:#fef3c7;color:#92400e;">
+                    <i class="bi bi-clock"></i> {{ test.time_limit }} мин.
+                </span>
+            {% endif %}
+            {% if test.is_published %}
+                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Опубликован</span>
+            {% else %}
+                <span class="badge bg-secondary"><i class="bi bi-eye-slash"></i> Черновик</span>
+            {% endif %}
+            {% if test.allow_retake %}
+                <span class="badge" style="background:#d1fae5;color:#065f46;"><i class="bi bi-arrow-repeat"></i> Повтор разрешён</span>
+            {% else %}
+                <span class="badge" style="background:#fee2e2;color:#991b1b;"><i class="bi bi-x-circle"></i> Повтор запрещён</span>
+            {% endif %}
+            <span class="text-muted small">{{ questions | length }} вопросов</span>
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="POST" action="{{ url_for('publish_test', test_id=test.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-{{ 'warning' if test.is_published else 'success' }} btn-sm">
+                <i class="bi bi-{{ 'eye-slash' if test.is_published else 'send' }}"></i>
+                {{ 'Скрыть' if test.is_published else 'Опубликовать' }}
+            </button>
+        </form>
+        <form method="POST" action="{{ url_for('toggle_retake', test_id=test.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-{{ 'danger' if test.allow_retake else 'success' }} btn-sm"
+                    title="{{ 'Запретить повтор' if test.allow_retake else 'Разрешить повтор' }}">
+                <i class="bi bi-{{ 'x-circle' if test.allow_retake else 'arrow-repeat' }}"></i>
+                {{ 'Запретить повтор' if test.allow_retake else 'Разрешить повтор' }}
+            </button>
+        </form>
+        <form method="POST" action="{{ url_for('delete_test', test_id=test.id) }}" onsubmit="return confirm('Удалить тест и все вопросы?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash"></i> Удалить тест
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Reading passage editor -->
+{% if test.category == 'reading' %}
+<div class="card mb-4" style="border-left:4px solid #0ea5e9;">
+    <div class="card-body p-4">
+        <h5 class="fw-700 mb-3"><i class="bi bi-file-text" style="color:#0ea5e9;"></i> Текст для чтения</h5>
+        <p class="text-muted small mb-3">Этот текст будет показан ученику слева от вопросов во время прохождения теста.</p>
+        <form method="POST" action="{{ url_for('save_test_content', test_id=test.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <textarea name="passage" class="form-control mb-3" rows="8"
+                      placeholder="Вставьте текст для чтения здесь...">{{ test.passage or '' }}</textarea>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-save"></i> Сохранить текст
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Listening audio upload -->
+{% if test.category == 'listening' %}
+<div class="card mb-4" style="border-left:4px solid #7c3aed;">
+    <div class="card-body p-4">
+        <h5 class="fw-700 mb-3"><i class="bi bi-headphones" style="color:#7c3aed;"></i> Аудиофайл</h5>
+        <p class="text-muted small mb-3">Ученик сможет прослушать аудио перед ответами на вопросы. Форматы: mp3, ogg, wav, m4a.</p>
+        {% if test.audio_filename %}
+        <div class="mb-3">
+            <div class="text-muted small mb-1">Текущий файл:</div>
+            <audio controls class="w-100" style="border-radius:8px;">
+                <source src="{{ url_for('static', filename='audio/' + test.audio_filename) }}">
+            </audio>
+        </div>
+        {% endif %}
+        <form method="POST" action="{{ url_for('save_test_content', test_id=test.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <input type="file" name="audio" class="form-control" accept=".mp3,.ogg,.wav,.m4a" style="max-width:360px;">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-upload"></i> {{ 'Заменить' if test.audio_filename else 'Загрузить' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Questions list -->
+{% if questions %}
+    <h5 class="mb-3"><i class="bi bi-list-ol"></i> Вопросы</h5>
+    {% for q in questions %}
+        <div class="question-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-start">
+                    <span class="question-number">{{ loop.index }}</span>
+                    <div>
+                        <div class="question-text">{{ q.text }}</div>
+                        <div class="row g-2">
+                            {% for letter, option in [('a', q.option_a), ('b', q.option_b), ('c', q.option_c), ('d', q.option_d)] %}
+                                <div class="col-md-6">
+                                    <span class="{% if letter == q.correct_answer %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                        <i class="bi bi-{{ 'check-circle-fill' if letter == q.correct_answer else 'circle' }}"></i>
+                                        {{ letter | upper }}. {{ option }}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 ms-2">
+                    <!-- Edit button -->
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editModal{{ q.id }}">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <!-- Delete button -->
+                    <form method="POST" action="{{ url_for('delete_question', question_id=q.id) }}" onsubmit="return confirm('Удалить вопрос?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit modal for this question -->
+        <div class="modal fade" id="editModal{{ q.id }}" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content" style="background:var(--card-bg);border:1px solid var(--border);">
+                    <div class="modal-header" style="border-color:var(--border);">
+                        <h5 class="modal-title fw-700">Редактировать вопрос {{ loop.index }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form method="POST" action="{{ url_for('edit_question', question_id=q.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Вопрос</label>
+                                <textarea name="text" class="form-control" rows="2" required>{{ q.text }}</textarea>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Вариант A</label>
+                                    <input type="text" name="option_a" class="form-control" value="{{ q.option_a }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Вариант B</label>
+                                    <input type="text" name="option_b" class="form-control" value="{{ q.option_b }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Вариант C</label>
+                                    <input type="text" name="option_c" class="form-control" value="{{ q.option_c }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Вариант D</label>
+                                    <input type="text" name="option_d" class="form-control" value="{{ q.option_d }}" required>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Правильный ответ</label>
+                                <div class="d-flex gap-4">
+                                    {% for val, lbl in [('a','A'),('b','B'),('c','C'),('d','D')] %}
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="correct_answer"
+                                                   id="edit_correct_{{ q.id }}_{{ val }}" value="{{ val }}"
+                                                   {% if q.correct_answer == val %}checked{% endif %}>
+                                            <label class="form-check-label" for="edit_correct_{{ q.id }}_{{ val }}">{{ lbl }}</label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer" style="border-color:var(--border);">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> Сохранить
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Add question form -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-plus-circle"></i> Добавить вопрос
+    </div>
+    <div class="card-body p-4">
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.text.label(class="form-label") }}
+                {{ form.text(class="form-control" + (" is-invalid" if form.text.errors else ""), rows=2, placeholder="Например: Choose the correct form: She ___ to school every day.") }}
+                {% for error in form.text.errors %}
+                    <div class="invalid-feedback">{{ error }}</div>
+                {% endfor %}
+            </div>
+            <div class="row g-3 mb-3">
+                {% for field, placeholder in [(form.option_a,'Вариант A'),(form.option_b,'Вариант B'),(form.option_c,'Вариант C'),(form.option_d,'Вариант D')] %}
+                <div class="col-md-6">
+                    {{ field.label(class="form-label") }}
+                    {{ field(class="form-control" + (" is-invalid" if field.errors else ""), placeholder=placeholder) }}
+                    {% for error in field.errors %}
+                        <div class="invalid-feedback">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Правильный ответ</label>
+                <div class="d-flex gap-4">
+                    {% for value, label in [('a','A'),('b','B'),('c','C'),('d','D')] %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="correct_answer"
+                                   id="correct_{{ value }}" value="{{ value }}"
+                                   {% if form.correct_answer.data == value %}checked{% endif %}>
+                            <label class="form-check-label" for="correct_{{ value }}">{{ label }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% for error in form.correct_answer.errors %}
+                    <div class="text-danger small mt-1">{{ error }}</div>
+                {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary mt-2">
+                <i class="bi bi-plus-lg"></i> Добавить вопрос
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end mt-3">
+    <form method="POST" action="{{ url_for('publish_test', test_id=test.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-{{ 'warning' if test.is_published else 'success' }} btn-lg">
+            <i class="bi bi-{{ 'eye-slash' if test.is_published else 'send' }}"></i>
+            {{ 'Скрыть тест' if test.is_published else 'Опубликовать тест' }}
+        </button>
+    </form>
+</div>
+{% endblock %}

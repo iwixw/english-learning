@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{% if lesson %}Редактировать урок{% else %}Новый урок{% endif %} — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('teacher_lessons') }}" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> Мои уроки
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div style="background:linear-gradient(135deg,#6d28d9,#0ea5e9);padding:1.25rem 1.75rem;color:#fff;border-radius:var(--radius) var(--radius) 0 0;">
+                <h5 class="mb-0 fw-700">
+                    <i class="bi bi-book-half"></i>
+                    {% if lesson %}Редактировать урок{% else %}Создать урок{% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Title -->
+                    <div class="mb-3">
+                        <label class="form-label fw-600">Название урока <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control"
+                               value="{{ lesson.title if lesson else '' }}"
+                               placeholder="Например: Present Simple — основные правила" required>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label class="form-label fw-600">Краткое описание</label>
+                        <input type="text" name="description" class="form-control"
+                               value="{{ lesson.description if lesson else '' }}"
+                               placeholder="Что студент узнает из этого урока?">
+                    </div>
+
+                    <!-- Level + Category row -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-600">Уровень</label>
+                            <select name="level" class="form-select">
+                                {% for v,l in [('A1','A1 — Начальный'),('A2','A2 — Элементарный'),('B1','B1 — Средний'),('B2','B2 — Выше среднего'),('C1','C1 — Продвинутый')] %}
+                                <option value="{{ v }}" {% if lesson and lesson.level==v %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-600">Категория</label>
+                            <select name="category" class="form-select">
+                                {% for v,l in [('grammar','Грамматика'),('vocabulary','Лексика'),('reading','Чтение'),('listening','Аудирование'),('mixed','Смешанный')] %}
+                                <option value="{{ v }}" {% if lesson and lesson.category==v %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-600 mb-0">Содержание урока</label>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-bs-toggle="collapse" data-bs-target="#markdownHelp">
+                                <i class="bi bi-question-circle"></i> Форматирование
+                            </button>
+                        </div>
+                        <div class="collapse mb-2" id="markdownHelp">
+                            <div class="card p-3" style="background:#f5f3ff;border:1px solid #ddd8fe;font-size:.82rem;">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <code># Заголовок 1</code><br>
+                                        <code>## Заголовок 2</code><br>
+                                        <code>### Заголовок 3</code><br>
+                                        <code>**жирный**</code><br>
+                                        <code>*курсив*</code>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <code>`код`</code><br>
+                                        <code>&gt; Цитата / важное</code><br>
+                                        <code>- пункт списка</code><br>
+                                        <code>1. нумерованный</code><br>
+                                        <code>---</code> горизонтальная линия
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <textarea name="content" class="form-control" rows="20"
+                                  style="font-family:monospace;font-size:.9rem;line-height:1.6;"
+                                  placeholder="Напишите содержание урока. Используйте разметку для форматирования.">{{ lesson.content if lesson else '' }}</textarea>
+                    </div>
+
+                    <!-- Publish toggle -->
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 rounded-3" style="background:#f5f3ff;">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" name="is_published" id="publishSwitch"
+                                   {% if lesson and lesson.is_published %}checked{% endif %}
+                                   style="width:2.5em;height:1.3em;cursor:pointer;">
+                            <label class="form-check-label fw-600 ms-2" for="publishSwitch">
+                                Опубликовать урок
+                            </label>
+                        </div>
+                        <span class="text-muted small">Опубликованные уроки видны всем студентам</span>
+                    </div>
+
+                    <!-- Submit -->
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-floppy"></i>
+                            {% if lesson %}Сохранить{% else %}Создать{% endif %}
+                        </button>
+                        <a href="{{ url_for('teacher_lessons') }}" class="btn btn-outline-secondary">Отмена</a>
+                        {% if lesson %}
+                        <a href="{{ url_for('lesson_detail', lesson_id=lesson.id) }}" class="btn btn-light ms-auto" target="_blank">
+                            <i class="bi bi-eye"></i> Предпросмотр
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

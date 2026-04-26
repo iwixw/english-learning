@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Мои уроки — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="mb-1">Мои уроки</h2>
+        <p class="text-muted mb-0">Управление учебными материалами</p>
+    </div>
+    <a href="{{ url_for('create_lesson') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Создать урок
+    </a>
+</div>
+
+{% set level_colors = {'A1':'#10b981','A2':'#0ea5e9','B1':'#7c3aed','B2':'#f59e0b','C1':'#f43f5e'} %}
+{% set cat_labels   = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+
+{% if lessons %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Уровень</th>
+                    <th>Категория</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lesson in lessons %}
+                <tr>
+                    <td>
+                        <div class="fw-600">{{ lesson.title }}</div>
+                        {% if lesson.description %}
+                        <div class="text-muted small">{{ lesson.description[:60] }}{% if lesson.description|length > 60 %}...{% endif %}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge" style="background:{{ level_colors.get(lesson.level,'#7c3aed') }};color:#fff;">{{ lesson.level }}</span>
+                    </td>
+                    <td>
+                        <span class="badge" style="background:#ede9fe;color:#5b21b6;">{{ cat_labels.get(lesson.category,'') }}</span>
+                    </td>
+                    <td>
+                        {% if lesson.is_published %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Опубликован</span>
+                        {% else %}
+                        <span class="badge bg-secondary"><i class="bi bi-eye-slash"></i> Черновик</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{{ url_for('lesson_detail', lesson_id=lesson.id) }}" class="btn btn-outline-secondary btn-sm" target="_blank">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('teacher_edit_lesson', lesson_id=lesson.id) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-pencil"></i> Редактировать
+                            </a>
+                            <form method="POST" action="{{ url_for('delete_lesson', lesson_id=lesson.id) }}"
+                                  onsubmit="return confirm('Удалить урок?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="empty-state-icon"><i class="bi bi-book-half"></i></div>
+    <h5>У вас нет уроков</h5>
+    <p class="text-muted">Создайте первый урок, чтобы делиться теорией со студентами</p>
+    <a href="{{ url_for('create_lesson') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Создать урок
+    </a>
+</div>
+{% endif %}
+{% endblock %}

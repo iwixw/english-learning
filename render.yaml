@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: englishhub
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app -c gunicorn_config.py
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: englishhub-db
+          property: connectionURI
+
+databases:
+  - name: englishhub-db
+    plan: free

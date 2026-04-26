@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}{{ test.title }} — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="javascript:history.back()" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+{% if test.category == 'listening' and test.audio_filename %}
+<div class="row justify-content-center mb-3">
+    <div class="col-lg-7">
+        <div class="card p-3" style="border-left:4px solid #7c3aed;">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="fw-600" style="color:#7c3aed;white-space:nowrap;"><i class="bi bi-headphones"></i> Прослушайте аудио</div>
+                <audio controls class="flex-fill" style="min-width:200px;">
+                    <source src="{{ url_for('static', filename='audio/' + test.audio_filename) }}">
+                </audio>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if test.category == 'reading' and test.passage %}
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-4">
+        <div class="card sticky-top" style="top:80px;max-height:calc(100vh - 100px);overflow-y:auto;">
+            <div class="card-body p-4">
+                <h6 class="fw-700 mb-3" style="color:#0ea5e9;"><i class="bi bi-file-text"></i> Текст для чтения</h6>
+                <div style="font-size:.92rem;line-height:1.7;white-space:pre-wrap;">{{ test.passage }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6" id="questionArea">
+{% else %}
+<div class="row justify-content-center">
+    <div class="col-lg-7" id="questionArea">
+{% endif %}
+
+        <!-- Header card -->
+        <div class="card mb-4 overflow-hidden">
+            <div style="background:linear-gradient(135deg,#6d28d9,#0ea5e9);padding:1.5rem 2rem;color:#fff;">
+                <div class="d-flex justify-content-between align-items-center gap-3">
+                    <div>
+                        <h5 class="mb-1 fw-700">{{ test.title }}</h5>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">
+                                {{ {'easy':'Лёгкий','medium':'Средний','hard':'Сложный'}[test.difficulty] }}
+                            </span>
+                            <span class="badge" style="background:rgba(255,255,255,0.15);color:#fff;">
+                                <i class="bi bi-tag"></i> {{ {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'}.get(test.category,'') }}
+                            </span>
+                        </div>
+                    </div>
+                    {% if test.time_limit %}
+                    <div id="timerBox" style="background:rgba(255,255,255,0.15);border-radius:12px;padding:.5rem 1rem;text-align:center;min-width:80px;">
+                        <div style="font-size:.6rem;opacity:.8;text-transform:uppercase;letter-spacing:.06em;">Осталось</div>
+                        <div id="timerDisplay" style="font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums;">{{ '%02d:%02d' % (test.time_limit, 0) }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- Progress bar -->
+            <div style="height:6px;background:#e5e3f0;">
+                <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#7c3aed,#0ea5e9);width:0%;transition:width .4s ease;"></div>
+            </div>
+            <!-- Counter -->
+            <div class="px-4 py-2 d-flex justify-content-between align-items-center" style="font-size:.85rem;color:var(--text-muted);">
+                <span id="questionCounter">Вопрос <b>1</b> из {{ questions|length }}</span>
+                <span id="scoreCounter" class="fw-600" style="color:#10b981;">✓ 0 правильно</span>
+            </div>
+        </div>
+
+        <!-- Hidden form for final submit -->
+        <form method="POST" id="testForm" style="display:none;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% for q in questions %}
+                <input type="hidden" name="q_{{ q.id }}" id="ans_{{ q.id }}" value="">
+            {% endfor %}
+        </form>
+
+        <!-- Questions (shown one at a time) -->
+        {% for q in questions %}
+        <div class="question-slide" id="slide_{{ loop.index0 }}" style="{{ 'display:none;' if loop.index0 > 0 else '' }}">
+            <div class="card mb-3">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-start gap-3 mb-4">
+                        <div style="min-width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#0ea5e9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;">
+                            {{ loop.index }}
+                        </div>
+                        <div class="fw-600" style="font-size:1.05rem;line-height:1.5;padding-top:4px;">{{ q.text }}</div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="d-grid gap-2" id="options_{{ loop.index0 }}">
+                        {% for val, opt in [('a', q.option_a), ('b', q.option_b), ('c', q.option_c), ('d', q.option_d)] %}
+                        <button type="button"
+                                class="option-btn btn text-start p-3"
+                                data-val="{{ val }}"
+                                data-correct="{{ q.correct_answer }}"
+                                data-qid="{{ q.id }}"
+                                data-slide="{{ loop.index0 }}"
+                                style="border:2px solid var(--border);border-radius:12px;background:var(--card-bg);transition:all .2s;font-size:.95rem;">
+                            <span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:#ede9fe;color:#7c3aed;font-weight:700;text-align:center;line-height:28px;font-size:.8rem;margin-right:.6rem;">{{ val|upper }}</span>
+                            {{ opt }}
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Feedback (hidden until answer) -->
+                    <div id="feedback_{{ loop.index0 }}" style="display:none;" class="mt-3 p-3 rounded-3">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Next / Finish button -->
+            <div class="text-center mt-2 mb-4" id="nextBtn_{{ loop.index0 }}" style="display:none;">
+                {% if not loop.last %}
+                <button type="button" class="btn btn-primary btn-lg px-5" onclick="nextQuestion({{ loop.index0 }})">
+                    Продолжить <i class="bi bi-arrow-right"></i>
+                </button>
+                {% else %}
+                <button type="button" class="btn btn-success btn-lg px-5" onclick="finishTest()">
+                    <i class="bi bi-send-fill"></i> Завершить тест
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const total = {{ questions|length }};
+let current = 0;
+let correct = 0;
+
+const bar = document.getElementById('progressBar');
+const counter = document.getElementById('questionCounter');
+const scoreEl = document.getElementById('scoreCounter');
+
+function updateHeader() {
+    bar.style.width = (current / total * 100) + '%';
+    counter.innerHTML = 'Вопрос <b>' + (current + 1) + '</b> из ' + total;
+}
+
+document.querySelectorAll('.option-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const slide = +this.dataset.slide;
+        const chosen = this.dataset.val;
+        const rightAnswer = this.dataset.correct;
+        const qid = this.dataset.qid;
+
+        // Save answer
+        document.getElementById('ans_' + qid).value = chosen;
+
+        // Disable all options in this slide
+        document.querySelectorAll('#options_' + slide + ' .option-btn').forEach(b => {
+            b.disabled = true;
+            b.style.opacity = '.7';
+            b.style.cursor = 'default';
+
+            if (b.dataset.val === rightAnswer) {
+                b.style.borderColor = '#10b981';
+                b.style.background = '#d1fae5';
+                b.style.opacity = '1';
+                b.querySelector('span').style.background = '#10b981';
+                b.querySelector('span').style.color = '#fff';
+            } else if (b.dataset.val === chosen && chosen !== rightAnswer) {
+                b.style.borderColor = '#f43f5e';
+                b.style.background = '#ffe4e6';
+                b.querySelector('span').style.background = '#f43f5e';
+                b.querySelector('span').style.color = '#fff';
+            }
+        });
+
+        // Show feedback
+        const isCorrect = chosen === rightAnswer;
+        if (isCorrect) correct++;
+
+        const optLabels = {a:'A',b:'B',c:'C',d:'D'};
+        const fb = document.getElementById('feedback_' + slide);
+        fb.style.display = 'block';
+        if (isCorrect) {
+            fb.style.background = '#d1fae5';
+            fb.style.color = '#065f46';
+            fb.innerHTML = '<i class="bi bi-check-circle-fill"></i> <b>Правильно!</b>';
+        } else {
+            fb.style.background = '#ffe4e6';
+            fb.style.color = '#9f1239';
+            fb.innerHTML = '<i class="bi bi-x-circle-fill"></i> <b>Неверно.</b> Правильный ответ: <b>' + optLabels[rightAnswer] + '</b>';
+        }
+
+        scoreEl.textContent = '✓ ' + correct + ' правильно';
+        document.getElementById('nextBtn_' + slide).style.display = 'block';
+    });
+});
+
+function nextQuestion(current_slide) {
+    document.getElementById('slide_' + current_slide).style.display = 'none';
+    current = current_slide + 1;
+    document.getElementById('slide_' + current).style.display = 'block';
+    updateHeader();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function finishTest() {
+    document.getElementById('testForm').submit();
+}
+
+updateHeader();
+
+// Timer
+{% if test.time_limit %}
+let seconds = {{ test.time_limit }} * 60;
+const display = document.getElementById('timerDisplay');
+const box = document.getElementById('timerBox');
+const interval = setInterval(() => {
+    seconds--;
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    display.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    if (seconds <= 60) box.style.background = 'rgba(244,63,94,0.4)';
+    if (seconds <= 0) { clearInterval(interval); finishTest(); }
+}, 1000);
+{% endif %}
+</script>
+{% endblock %}

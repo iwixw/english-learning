@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+app.db
+static/audio/
+.env
+instance/

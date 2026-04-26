@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Уроки — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-1">Уроки</h2>
+    <p class="text-muted mb-0">Теория и объяснения по темам английского языка</p>
+</div>
+
+{% set level_labels = {'A1':'A1 — Начальный','A2':'A2 — Элементарный','B1':'B1 — Средний','B2':'B2 — Выше среднего','C1':'C1 — Продвинутый'} %}
+{% set cat_labels   = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+{% set level_colors = {'A1':'#10b981','A2':'#0ea5e9','B1':'#7c3aed','B2':'#f59e0b','C1':'#f43f5e'} %}
+
+<!-- Filters -->
+<div class="card mb-4 p-3">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-600 mb-1">Уровень</label>
+            <select name="level" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="all" {% if sel_level=='all' %}selected{% endif %}>Все уровни</option>
+                {% for v,l in level_labels.items() %}
+                <option value="{{ v }}" {% if sel_level==v %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-600 mb-1">Категория</label>
+            <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="all" {% if sel_category=='all' %}selected{% endif %}>Все категории</option>
+                {% for v,l in cat_labels.items() %}
+                <option value="{{ v }}" {% if sel_category==v %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <a href="{{ url_for('lessons_list') }}" class="btn btn-outline-secondary btn-sm w-100">
+                <i class="bi bi-x-circle"></i> Сбросить
+            </a>
+        </div>
+    </form>
+</div>
+
+{% if lessons %}
+<div class="row g-3">
+    {% for lesson in lessons %}
+    <div class="col-md-6 col-lg-4">
+        <a href="{{ url_for('lesson_detail', lesson_id=lesson.id) }}" class="text-decoration-none">
+            <div class="card h-100" style="border-top:4px solid {{ level_colors.get(lesson.level,'#7c3aed') }};transition:box-shadow .2s;" onmouseover="this.style.boxShadow='0 4px 20px rgba(0,0,0,.12)'" onmouseout="this.style.boxShadow=''">
+                <div class="card-body p-4">
+                    <div class="d-flex gap-2 mb-3 flex-wrap">
+                        <span class="badge" style="background:{{ level_colors.get(lesson.level,'#7c3aed') }};color:#fff;font-size:.78rem;">
+                            {{ lesson.level }}
+                        </span>
+                        <span class="badge" style="background:#ede9fe;color:#5b21b6;font-size:.78rem;">
+                            {{ cat_labels.get(lesson.category,'') }}
+                        </span>
+                    </div>
+                    <div style="font-size:1.05rem;font-weight:700;color:var(--text);line-height:1.4;margin-bottom:.5rem;">{{ lesson.title }}</div>
+                    {% if lesson.description %}
+                    <p class="text-muted small mb-3" style="line-height:1.5;">{{ lesson.description[:100] }}{% if lesson.description|length > 100 %}...{% endif %}</p>
+                    {% endif %}
+                    <div class="d-flex align-items-center gap-2 mt-auto">
+                        <div style="width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:.65rem;font-weight:700;flex-shrink:0;">
+                            {{ lesson.teacher.username[0]|upper }}
+                        </div>
+                        <span class="small text-muted">{{ lesson.teacher.username }}</span>
+                    </div>
+                </div>
+                <div class="card-footer px-4 py-2" style="background:transparent;border-top:1px solid var(--border);">
+                    <span class="small" style="color:var(--primary);font-weight:600;">
+                        Читать урок <i class="bi bi-arrow-right"></i>
+                    </span>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="empty-state-icon"><i class="bi bi-book-half"></i></div>
+    <h5>Уроков пока нет</h5>
+    <p class="text-muted">Преподаватели ещё не опубликовали уроки.</p>
+</div>
+{% endif %}
+{% endblock %}

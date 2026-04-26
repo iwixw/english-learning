@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Достижения — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('student_dashboard') }}" class="text-decoration-none text-muted d-block mb-1">
+            <i class="bi bi-arrow-left"></i> Каталог тестов
+        </a>
+        <h2 class="mb-0">Достижения</h2>
+    </div>
+</div>
+
+<!-- Progress summary -->
+<div class="card mb-4 overflow-hidden">
+    <div style="background: linear-gradient(135deg, #6d28d9, #0ea5e9); padding: 2rem; color:#fff;">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h4 class="fw-800 mb-1">{{ unlocked_count }} / {{ achievements | length }}</h4>
+                <p class="mb-3" style="opacity:.85;">достижений получено</p>
+                <div style="height:10px;background:rgba(255,255,255,0.25);border-radius:99px;overflow:hidden;">
+                    <div style="height:100%;width:{{ (unlocked_count / achievements|length * 100) | round | int }}%;background:#fff;border-radius:99px;transition:width .6s;"></div>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                {% if unlocked_count == achievements | length %}
+                    <div style="font-size:3rem;">🏆</div>
+                    <div class="fw-600" style="opacity:.9;">Все достижения получены!</div>
+                {% elif unlocked_count == 0 and total_attempts == 0 %}
+                    <div style="font-size:2.5rem;">🎯</div>
+                    <div style="opacity:.85;">Пройдите первый тест, чтобы начать!</div>
+                {% else %}
+                    <div style="font-size:2.5rem;">⚡</div>
+                    <div style="opacity:.85;">Осталось ещё {{ achievements|length - unlocked_count }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher-defined achievements -->
+{% if teacher_defined %}
+<div class="d-flex justify-content-between align-items-center mb-3 mt-2">
+    <h5 class="fw-700 mb-0"><i class="bi bi-patch-check-fill" style="color:#7c3aed;"></i> Персональные задания</h5>
+    <span class="badge bg-secondary">{{ teacher_defined | length }}</span>
+</div>
+<div class="row g-3 mb-4">
+    {% for item in teacher_defined %}
+    {% set ach = item.ach %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 achievement-card {{ 'unlocked' if item.unlocked else 'locked' }}" style="{{ ('border-color:' + ach.color + ';') if item.unlocked else '' }}">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="achievement-icon" style="
+                        background: {{ ach.color + '20' if item.unlocked else '#f1f0f7' }};
+                        color: {{ ach.color if item.unlocked else '#aaa' }};
+                        {% if item.unlocked %}box-shadow: 0 4px 14px {{ ach.color }}40;{% endif %}
+                    ">
+                        <i class="bi {{ ach.icon }}"></i>
+                    </div>
+                    <div class="flex-fill">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-700" style="color: {{ 'var(--text)' if item.unlocked else 'var(--text-muted)' }};">{{ ach.name }}</div>
+                                <a href="{{ url_for('author_page', teacher_id=ach.teacher_id) }}" class="text-muted small text-decoration-none author-link">
+                                    <i class="bi bi-person"></i> {{ ach.teacher.username }}
+                                </a>
+                            </div>
+                            {% if item.unlocked %}
+                                <i class="bi bi-check-circle-fill ms-2 flex-shrink-0" style="color:{{ ach.color }};"></i>
+                            {% else %}
+                                <i class="bi bi-lock-fill text-muted ms-2 flex-shrink-0" style="font-size:.85rem;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small mt-1">{{ ach.description }}</div>
+                        <div class="small mt-1" style="color:{{ ach.color if item.unlocked else 'var(--text-muted)' }};">
+                            {% if ach.condition_type == 'pass_test' %}
+                                <i class="bi bi-check-circle"></i> Сдать тест: <em>{{ ach.test.title if ach.test else '—' }}</em>
+                            {% elif ach.condition_type == 'score_test' %}
+                                <i class="bi bi-graph-up"></i> {{ ach.condition_value }}%+ на тесте: <em>{{ ach.test.title if ach.test else '—' }}</em>
+                            {% elif ach.condition_type == 'perfect_test' %}
+                                <i class="bi bi-star-fill"></i> 100% на тесте: <em>{{ ach.test.title if ach.test else '—' }}</em>
+                            {% elif ach.condition_type == 'n_tests_author' %}
+                                <i class="bi bi-journal-check"></i> Сдать {{ ach.condition_value }} тестов преподавателя
+                            {% endif %}
+                        </div>
+                        <div class="mt-2">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:.75rem;color:var(--text-muted);">
+                                <span>{{ item.progress[0] }} / {{ item.progress[1] }}</span>
+                                <span>{{ (item.progress[0] / item.progress[1] * 100) | round | int }}%</span>
+                            </div>
+                            <div style="height:5px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                                <div style="height:100%;
+                                    width:{{ [item.progress[0] / item.progress[1] * 100, 100] | min | round | int }}%;
+                                    background:{{ ach.color if item.unlocked else '#ddd' }};
+                                    border-radius:99px;transition:width .6s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<hr class="mb-4" style="border-color:var(--border);">
+{% endif %}
+
+<!-- Author achievements -->
+{% if author_achievements %}
+<div class="d-flex justify-content-between align-items-center mb-3 mt-2">
+    <h5 class="fw-700 mb-0"><i class="bi bi-person-heart text-primary"></i> Прогресс у преподавателей</h5>
+    <span class="badge bg-secondary">{{ author_achievements | length }}</span>
+</div>
+<div class="row g-3 mb-4">
+    {% for a in author_achievements %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 achievement-card unlocked" style="border-color: #d8b4fe;">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="achievement-icon" style="background:{{ a.bg }};color:{{ a.color }};box-shadow:0 4px 14px {{ a.bg }};">
+                        <i class="bi {{ a.icon }}"></i>
+                    </div>
+                    <div class="flex-fill">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-700">{{ a.title }}</div>
+                                <a href="{{ url_for('author_page', teacher_id=a.teacher.id) }}" class="text-muted small text-decoration-none author-link">
+                                    <i class="bi bi-person"></i> {{ a.teacher.username }}
+                                </a>
+                            </div>
+                            <span class="badge ms-2 flex-shrink-0" style="background:{{ a.bg }};color:{{ a.color }};">
+                                {{ a.count }} тест{{ 'а' if a.count in [2,3,4] else ('ов' if a.count >= 5 else '') }}
+                            </span>
+                        </div>
+                        {% if a.next_req %}
+                        <div class="mt-2">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:.75rem;color:var(--text-muted);">
+                                <span>До «{{ a.next_title }}»</span>
+                                <span>{{ a.count }} / {{ a.next_req }}</span>
+                            </div>
+                            <div style="height:5px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                                <div style="height:100%;width:{{ [a.count / a.next_req * 100, 100]|min|round|int }}%;background:linear-gradient(90deg,{{ a.color }},{{ a.bg }});border-radius:99px;"></div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="mt-2 small text-success fw-600">
+                            <i class="bi bi-trophy-fill"></i> Максимальный уровень!
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<hr class="mb-4" style="border-color:var(--border);">
+{% endif %}
+
+<!-- Main achievements -->
+<h5 class="fw-700 mb-3"><i class="bi bi-award text-primary"></i> Основные достижения</h5>
+<!-- Achievements grid -->
+<div class="row g-3">
+    {% for a in achievements %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 achievement-card {{ 'unlocked' if a.unlocked else 'locked' }}">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-3">
+
+                    <!-- Icon -->
+                    <div class="achievement-icon" style="
+                        background: {{ a.bg if a.unlocked else '#f1f0f7' }};
+                        color: {{ a.color if a.unlocked else '#aaa' }};
+                        {% if a.unlocked %}box-shadow: 0 4px 14px {{ a.bg }};{% endif %}
+                    ">
+                        <i class="bi {{ a.icon }}"></i>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex-fill">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="fw-700" style="color: {{ 'var(--text)' if a.unlocked else 'var(--text-muted)' }};">
+                                {{ a.name }}
+                            </div>
+                            {% if a.unlocked %}
+                                <i class="bi bi-check-circle-fill text-success ms-2 flex-shrink-0"></i>
+                            {% else %}
+                                <i class="bi bi-lock-fill text-muted ms-2 flex-shrink-0" style="font-size:.85rem;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small mt-1">{{ a.desc }}</div>
+
+                        <!-- Progress bar -->
+                        <div class="mt-2">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:.75rem;color:var(--text-muted);">
+                                <span>{{ a.progress[0] }} / {{ a.progress[1] }}</span>
+                                <span>{{ (a.progress[0] / a.progress[1] * 100) | round | int }}%</span>
+                            </div>
+                            <div style="height:5px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                                <div style="height:100%;
+                                    width:{{ [a.progress[0] / a.progress[1] * 100, 100] | min | round | int }}%;
+                                    background:{{ 'linear-gradient(90deg,' + a.color + ',' + a.bg + ')' if a.unlocked else '#ddd' }};
+                                    border-radius:99px;transition:width .6s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.achievement-card {
+    transition: all .22s;
+    border: 1px solid var(--border);
+}
+.achievement-card.unlocked {
+    border-color: #d8b4fe;
+}
+.achievement-card.unlocked:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+.achievement-card.locked {
+    opacity: .7;
+}
+.achievement-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+</style>
+{% endblock %}

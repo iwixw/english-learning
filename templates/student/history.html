@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Пройденные тесты — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('student_dashboard') }}" class="text-decoration-none text-muted d-block mb-1">
+            <i class="bi bi-arrow-left"></i> Каталог тестов
+        </a>
+        <h2 class="mb-0">Пройденные тесты</h2>
+    </div>
+</div>
+
+{% if total_attempts == 0 %}
+    <div class="text-center py-5">
+        <div class="empty-state-icon"><i class="bi bi-clipboard-x"></i></div>
+        <h5>Вы ещё не прошли ни одного теста</h5>
+        <p class="text-muted">Перейдите в каталог и начните обучение!</p>
+        <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary mt-1">
+            <i class="bi bi-play-fill"></i> Перейти в каталог
+        </a>
+    </div>
+{% else %}
+
+{# ── helpers ── #}
+{% macro plural_test(n) %}{{ n }} {% if n % 10 == 1 and n % 100 != 11 %}тест{% elif n % 10 in [2,3,4] and n % 100 not in [12,13,14] %}теста{% else %}тестов{% endif %}{% endmacro %}
+{% macro plural_try(n) %}{{ n }} {% if n % 10 == 1 and n % 100 != 11 %}попытка{% elif n % 10 in [2,3,4] and n % 100 not in [12,13,14] %}попытки{% else %}попыток{% endif %}{% endmacro %}
+
+{# ── Overall stats ── #}
+<div class="row g-3 mb-4 align-items-stretch">
+    <div class="col-6 col-md-3 d-flex">
+        <div class="stat-card w-100">
+            <div class="stat-number">{{ unique_tests }}</div>
+            <div class="stat-label">Тестов пройдено</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 d-flex">
+        <div class="stat-card w-100">
+            <div class="stat-number">{{ total_attempts }}</div>
+            <div class="stat-label">Попыток всего</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 d-flex">
+        <div class="stat-card w-100">
+            <div class="stat-number">{{ avg_pct | pct }}%</div>
+            <div class="stat-label">Средний балл</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 d-flex">
+        <div class="stat-card w-100">
+            <div class="stat-number">{{ best_pct | pct }}%</div>
+            <div class="stat-label">Лучший балл</div>
+        </div>
+    </div>
+</div>
+
+{# ── Stats by difficulty ── #}
+<h5 class="fw-700 mb-3"><i class="bi bi-bar-chart-fill text-primary"></i> Статистика по сложности</h5>
+<div class="row g-3 mb-4 align-items-stretch">
+    {% for key, label, border_color in [
+        ('easy',   'Лёгкий',  '#6ee7b7'),
+        ('medium', 'Средний', '#fcd34d'),
+        ('hard',   'Сложный', '#fda4af')
+    ] %}
+    {% set s = diff_stats.get(key) %}
+    <div class="col-md-4 d-flex">
+        <div class="card w-100 p-3" style="border-left: 4px solid {{ border_color }};">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge badge-{{ key }}">{{ label }}</span>
+                <span class="fw-800" style="font-size:1.5rem;color:var(--text);">
+                    {{ s.avg | pct if s else '—' }}{% if s %}%{% endif %}
+                </span>
+            </div>
+            <div class="text-muted small mb-2">
+                {% if s %}{{ plural_try(s.count) }}{% else %}Нет попыток{% endif %}
+            </div>
+            <div style="height:6px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                <div style="height:100%;width:{{ s.avg if s else 0 }}%;background:{{ border_color }};border-radius:99px;"></div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# ── Completed tests list ── #}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-700 mb-0"><i class="bi bi-journal-check text-primary"></i> Результаты по тестам</h5>
+    <span class="badge bg-secondary">{{ plural_test(unique_tests) }}</span>
+</div>
+
+<div class="row g-3">
+    {% for test_id, result in latest_by_test.items() %}
+    {% set test = result.test %}
+    {% set attempts = attempts_by_test[test_id] %}
+    {% set pct = result.percentage %}
+    {% if pct >= 80 %}
+        {% set bar_color = 'linear-gradient(90deg,#10b981,#34d399)' %}
+        {% set top_color = '#10b981' %}
+        {% set badge_cls = 'bg-success' %}
+    {% elif pct >= 50 %}
+        {% set bar_color = 'linear-gradient(90deg,#f59e0b,#fbbf24)' %}
+        {% set top_color = '#f59e0b' %}
+        {% set badge_cls = 'bg-warning text-dark' %}
+    {% else %}
+        {% set bar_color = 'linear-gradient(90deg,#f43f5e,#fb7185)' %}
+        {% set top_color = '#f43f5e' %}
+        {% set badge_cls = 'bg-danger' %}
+    {% endif %}
+
+    <div class="col-md-6 col-lg-4 d-flex">
+        <div class="card w-100" style="border-top: 4px solid {{ top_color }};">
+            <div class="card-body d-flex flex-column" style="gap:.75rem;">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge badge-{{ test.difficulty }}">
+                        {{ {'easy': 'Лёгкий', 'medium': 'Средний', 'hard': 'Сложный'}[test.difficulty] }}
+                    </span>
+                    <span class="badge {{ badge_cls }}" style="font-size:.9rem;padding:.35em .7em;">
+                        {{ pct | pct }}%
+                    </span>
+                </div>
+
+                <div>
+                    <div class="fw-700 mb-1" style="font-size:1rem;">{{ test.title }}</div>
+                    <div class="text-muted" style="font-size:.82rem;">
+                        <i class="bi bi-person"></i> {{ test.author.username }}
+                        &middot;
+                        <i class="bi bi-question-circle"></i> {{ test.questions.count() }} вопр.
+                    </div>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between mb-1" style="font-size:.82rem;color:var(--text-muted);">
+                        <span>{{ result.score }} / {{ result.total }} правильных</span>
+                        <span>{{ plural_try(attempts) }}</span>
+                    </div>
+                    <div style="height:6px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                        <div style="height:100%;width:{{ pct }}%;background:{{ bar_color }};border-radius:99px;"></div>
+                    </div>
+                </div>
+
+                <div class="text-muted" style="font-size:.82rem;">
+                    <i class="bi bi-clock"></i> {{ result.completed_at.strftime('%d.%m.%Y в %H:%M') }}
+                </div>
+
+                <div class="d-flex gap-2 mt-auto">
+                    <a href="{{ url_for('test_result', result_id=result.id) }}" class="btn btn-outline-primary btn-sm flex-fill">
+                        <i class="bi bi-eye"></i> Результат
+                    </a>
+                    <a href="{{ url_for('take_test', test_id=test.id) }}" class="btn btn-light btn-sm flex-fill">
+                        <i class="bi bi-arrow-repeat"></i> Повторить
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}

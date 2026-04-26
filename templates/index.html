@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}EnglishHub — Изучай английский онлайн{% endblock %}
+
+{% block content %}
+<div class="hero text-center">
+    <div class="mb-3" style="position:relative;z-index:1;">
+        <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;font-size:.85rem;padding:.4em 1em;border-radius:99px;backdrop-filter:blur(8px);">
+            <i class="bi bi-stars"></i> Платформа для изучения английского
+        </span>
+    </div>
+    <h1>Изучайте английский<br>легко и эффективно</h1>
+    <p class="mx-auto">Проходите тесты от преподавателей, отслеживайте прогресс и улучшайте знания вместе с EnglishHub.</p>
+    <div class="mt-4 d-flex justify-content-center gap-3 flex-wrap" style="position:relative;z-index:1;">
+        <a href="{{ url_for('register') }}" class="btn btn-light btn-lg px-4 fw-600">
+            <i class="bi bi-person-plus"></i> Начать обучение
+        </a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-box-arrow-in-right"></i> Войти
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-5 align-items-stretch">
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon blue">
+                <i class="bi bi-pencil-square"></i>
+            </div>
+            <h5 class="fw-700">Тесты от преподавателей</h5>
+            <p class="text-muted mb-0">Проходите тесты, составленные профессиональными преподавателями английского языка</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon green">
+                <i class="bi bi-graph-up-arrow"></i>
+            </div>
+            <h5 class="fw-700">Отслеживание прогресса</h5>
+            <p class="text-muted mb-0">Смотрите свои результаты, анализируйте ошибки и следите за развитием навыков</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <div class="feature-icon cyan">
+                <i class="bi bi-layers"></i>
+            </div>
+            <h5 class="fw-700">Разные уровни сложности</h5>
+            <p class="text-muted mb-0">От начального до продвинутого — выбирайте тесты по своему уровню знаний</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

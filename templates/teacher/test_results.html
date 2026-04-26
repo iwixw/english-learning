@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Результаты: {{ test.title }} — EnglishHub{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="javascript:history.back()" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+<h2 class="mb-1">Результаты</h2>
+<p class="text-muted mb-4">{{ test.title }}</p>
+
+{% if results %}
+    <div class="row g-3 mb-4 align-items-stretch">
+        <div class="col-6 col-md-3 d-flex">
+            <div class="stat-card w-100">
+                <div class="stat-number">{{ unique_count }}</div>
+                <div class="stat-label">Уникальных учеников</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 d-flex">
+            <div class="stat-card w-100">
+                <div class="stat-number">{{ results | length }}</div>
+                <div class="stat-label">Всего попыток</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 d-flex">
+            <div class="stat-card w-100">
+                <div class="stat-number">{{ unique_avg | pct }}%</div>
+                <div class="stat-label">Средний балл</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 d-flex">
+            <div class="stat-card w-100">
+                <div class="stat-number">{{ unique_best | pct }}%</div>
+                <div class="stat-label">Лучший результат</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Ученик</th>
+                        <th>Попытка</th>
+                        <th>Результат</th>
+                        <th>Процент</th>
+                        <th>Дата</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in results %}
+                        <tr>
+                            <td>
+                                <i class="bi bi-person-circle text-muted"></i>
+                                {{ result.student.username }}
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">№{{ attempt_nums[result.id] }}</span>
+                            </td>
+                            <td>{{ result.score }} / {{ result.total }}</td>
+                            <td>
+                                <span class="badge {% if result.percentage >= 80 %}bg-success{% elif result.percentage >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %}" style="min-width:62px;display:inline-block;text-align:center;">
+                                    {{ result.percentage | pct }}%
+                                </span>
+                            </td>
+                            <td class="text-muted">{{ result.completed_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td>
+                                <a href="{{ url_for('test_result', result_id=result.id) }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-eye"></i> Подробнее
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="text-center py-5">
+        <div class="empty-state-icon"><i class="bi bi-clipboard-data"></i></div>
+        <h5>Пока нет результатов</h5>
+        <p class="text-muted">Ученики ещё не проходили этот тест</p>
+    </div>
+{% endif %}
+
+<!-- Comments section for teacher -->
+{% set all_comments = test.comments.filter_by(parent_id=None).all() %}
+<div class="mt-5">
+    <h5 class="fw-700 mb-4"><i class="bi bi-chat-dots text-primary"></i> Комментарии учеников
+        <span class="badge bg-secondary ms-2">{{ all_comments | length }}</span>
+    </h5>
+    {% if all_comments %}
+        {% for c in all_comments %}
+        <div class="card mb-3">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;flex-shrink:0;">
+                            {{ c.user.username[0] | upper }}
+                        </div>
+                        <div>
+                            <span class="fw-600">{{ c.user.username }}</span>
+                            <div class="text-muted" style="font-size:.75rem;">{{ c.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('delete_comment', comment_id=c.id) }}"
+                          onsubmit="return confirm('Удалить комментарий?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+                <div style="line-height:1.6;">{{ c.text }}</div>
+
+                <!-- Existing replies -->
+                {% set replies = c.replies.all() %}
+                {% if replies %}
+                <div class="mt-3 ps-4" style="border-left:3px solid var(--border);">
+                    {% for r in replies %}
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0ea5e9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.7rem;">
+                                {{ r.user.username[0] | upper }}
+                            </div>
+                            <span class="fw-600 small">{{ r.user.username }}</span>
+                            <span class="text-muted" style="font-size:.72rem;">{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                        </div>
+                        <form method="POST" action="{{ url_for('delete_comment', comment_id=r.id) }}"
+                              onsubmit="return confirm('Удалить ответ?')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                    <div class="ps-5 mb-2 small" style="line-height:1.6;">{{ r.text }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Reply form -->
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#reply-{{ c.id }}">
+                        <i class="bi bi-reply"></i> Ответить
+                    </button>
+                    <div class="collapse mt-2" id="reply-{{ c.id }}">
+                        <form method="POST" action="{{ url_for('reply_comment', comment_id=c.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <textarea name="text" class="form-control mb-2" rows="2"
+                                      placeholder="Ваш ответ ученику..." required></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-send"></i> Отправить
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-chat-square" style="font-size:2rem;opacity:.3;"></i>
+            <p class="mt-2 mb-0">Комментариев пока нет</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
