@@ -1,6 +1,6 @@
 import os
 from werkzeug.utils import secure_filename
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import (
     LoginManager,
     current_user,
@@ -17,9 +17,13 @@ from models import Achievement, Lesson, Question, StudentAnswer, Test, TestComme
 app = Flask(__name__)
 app.config.from_object(Config)
 
-AUDIO_FOLDER = os.path.join(app.root_path, "static", "audio")
-os.makedirs(AUDIO_FOLDER, exist_ok=True)
 ALLOWED_AUDIO = {"mp3", "ogg", "wav", "m4a"}
+AUDIO_MIMETYPES = {
+    "mp3": "audio/mpeg",
+    "ogg": "audio/ogg",
+    "wav": "audio/wav",
+    "m4a": "audio/mp4",
+}
 
 db.init_app(app)
 CSRFProtect(app)
@@ -265,15 +269,10 @@ def save_test_content(test_id):
             ext = parts[-1].lower() if len(parts) == 2 else ""
             if ext in ALLOWED_AUDIO:
                 try:
-                    os.makedirs(AUDIO_FOLDER, exist_ok=True)
-                    filename = f"test_{test_id}.{ext}"
-                    # Remove old file if different extension
-                    if test.audio_filename and test.audio_filename != filename:
-                        old_path = os.path.join(AUDIO_FOLDER, test.audio_filename)
-                        if os.path.exists(old_path):
-                            os.remove(old_path)
-                    file.save(os.path.join(AUDIO_FOLDER, filename))
-                    test.audio_filename = filename
+                    # Store the audio bytes in the DB so they survive Render restarts
+                    test.audio_data = file.read()
+                    test.audio_mimetype = AUDIO_MIMETYPES.get(ext, "audio/mpeg")
+                    test.audio_filename = f"test_{test_id}.{ext}"
                     db.session.commit()
                     flash("Аудиофайл загружен", "success")
                 except Exception as e:
@@ -284,6 +283,18 @@ def save_test_content(test_id):
             flash("Выберите файл", "danger")
 
     return redirect(url_for("edit_test", test_id=test_id))
+
+
+@app.route("/test/<int:test_id>/audio")
+def test_audio(test_id):
+    test = Test.query.get_or_404(test_id)
+    if not test.audio_data:
+        abort(404)
+    return Response(
+        test.audio_data,
+        mimetype=test.audio_mimetype or "audio/mpeg",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.route("/teacher/test/<int:test_id>/toggle_retake", methods=["POST"])
@@ -1198,6 +1209,8 @@ with app.app_context():
             "ALTER TABLE test ADD COLUMN IF NOT EXISTS time_limit INTEGER",
             "ALTER TABLE test ADD COLUMN IF NOT EXISTS passage TEXT",
             "ALTER TABLE test ADD COLUMN IF NOT EXISTS audio_filename VARCHAR(200)",
+            "ALTER TABLE test ADD COLUMN IF NOT EXISTS audio_data BYTEA",
+            "ALTER TABLE test ADD COLUMN IF NOT EXISTS audio_mimetype VARCHAR(60)",
             "ALTER TABLE test ADD COLUMN IF NOT EXISTS allow_retake BOOLEAN DEFAULT 1",
             """CREATE TABLE IF NOT EXISTS test_rating (
                 id INTEGER PRIMARY KEY,

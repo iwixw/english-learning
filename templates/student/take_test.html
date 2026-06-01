@@ -15,7 +15,7 @@
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 <div class="fw-600" style="color:#7c3aed;white-space:nowrap;"><i class="bi bi-headphones"></i> Прослушайте аудио</div>
                 <audio controls class="flex-fill" style="min-width:200px;">
-                    <source src="{{ url_for('static', filename='audio/' + test.audio_filename) }}">
+                    <source src="{{ url_for('test_audio', test_id=test.id) }}">
                 </audio>
             </div>
         </div>
@@ -94,14 +94,15 @@
                     </div>
 
                     <!-- Options -->
-                    <div class="d-grid gap-2" id="options_{{ loop.index0 }}">
+                    {% set qidx = loop.index0 %}
+                    <div class="d-grid gap-2" id="options_{{ qidx }}">
                         {% for val, opt in [('a', q.option_a), ('b', q.option_b), ('c', q.option_c), ('d', q.option_d)] %}
                         <button type="button"
                                 class="option-btn btn text-start p-3"
                                 data-val="{{ val }}"
                                 data-correct="{{ q.correct_answer }}"
                                 data-qid="{{ q.id }}"
-                                data-slide="{{ loop.index0 }}"
+                                data-slide="{{ qidx }}"
                                 style="border:2px solid var(--border);border-radius:12px;background:var(--card-bg);transition:all .2s;font-size:.95rem;">
                             <span style="display:inline-block;width:28px;height:28px;border-radius:50%;background:#ede9fe;color:#7c3aed;font-weight:700;text-align:center;line-height:28px;font-size:.8rem;margin-right:.6rem;">{{ val|upper }}</span>
                             {{ opt }}

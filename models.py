@@ -42,7 +42,9 @@ class Test(db.Model):
     category = db.Column(db.String(50), default="mixed")
     time_limit = db.Column(db.Integer, nullable=True)  # minutes, None = no limit
     passage = db.Column(db.Text, nullable=True)          # reading: text passage
-    audio_filename = db.Column(db.String(200), nullable=True)  # listening: audio file
+    audio_filename = db.Column(db.String(200), nullable=True)  # listening: original name / "has audio" flag
+    audio_data = db.Column(db.LargeBinary, nullable=True)       # listening: file bytes (persisted in DB)
+    audio_mimetype = db.Column(db.String(60), nullable=True)    # listening: content type for serving
     allow_retake = db.Column(db.Boolean, default=True)   # can student retake this test
     created_at = db.Column(db.DateTime, default=lambda: datetime.now())
 

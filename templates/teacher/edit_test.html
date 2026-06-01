@@ -92,7 +92,7 @@
         <div class="mb-3">
             <div class="text-muted small mb-1">Текущий файл:</div>
             <audio controls class="w-100" style="border-radius:8px;">
-                <source src="{{ url_for('static', filename='audio/' + test.audio_filename) }}">
+                <source src="{{ url_for('test_audio', test_id=test.id) }}">
             </audio>
         </div>
         {% endif %}
