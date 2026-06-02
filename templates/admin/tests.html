@@ -55,7 +55,7 @@
                     <td class="text-center">{{ test.results.count() }}</td>
                     <td class="text-muted">{{ test.created_at.strftime('%d.%m.%Y') }}</td>
                     <td>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 align-items-center">
                             <a href="{{ url_for('teacher_test_results', test_id=test.id) }}" class="btn btn-outline-primary btn-sm">
                                 <i class="bi bi-bar-chart"></i> Результаты
                             </a>

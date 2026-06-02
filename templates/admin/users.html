@@ -51,9 +51,9 @@
                     <td class="text-muted">{{ user.created_at.strftime('%d.%m.%Y') }}</td>
                     <td>
                         {% if user.id != current_user.id %}
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 align-items-center">
                             <!-- Change role form -->
-                            <form method="POST" action="{{ url_for('admin_change_role', user_id=user.id) }}" class="d-flex gap-1">
+                            <form method="POST" action="{{ url_for('admin_change_role', user_id=user.id) }}" class="d-flex gap-1 align-items-center">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <select name="role" class="form-select form-select-sm" style="width:auto">
                                     <option value="student" {% if user.role == 'student' %}selected{% endif %}>Ученик</option>

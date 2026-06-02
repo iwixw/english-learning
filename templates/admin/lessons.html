@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Уроки — Администратор — EnglishHub{% endblock %}
+
+{% block content %}
+{% set level_labels = {'A1':'A1','A2':'A2','B1':'B1','B2':'B2','C1':'C1'} %}
+{% set cat_labels   = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+{% set level_colors = {'A1':'#10b981','A2':'#0ea5e9','B1':'#7c3aed','B2':'#f59e0b','C1':'#f43f5e'} %}
+
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none text-muted">
+            <i class="bi bi-arrow-left"></i> Панель администратора
+        </a>
+        <h2 class="mb-0 mt-1">Все уроки</h2>
+    </div>
+    <span class="badge bg-secondary fs-6">{{ lessons | length }}</span>
+</div>
+
+{% if lessons %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Название</th>
+                    <th>Преподаватель</th>
+                    <th>Уровень</th>
+                    <th>Категория</th>
+                    <th>Статус</th>
+                    <th>Дата</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lesson in lessons %}
+                <tr>
+                    <td class="text-muted">{{ lesson.id }}</td>
+                    <td><strong>{{ lesson.title }}</strong></td>
+                    <td>
+                        <i class="bi bi-person text-muted"></i>
+                        {{ lesson.teacher.username }}
+                    </td>
+                    <td>
+                        <span class="badge" style="background:{{ level_colors.get(lesson.level,'#7c3aed') }};color:#fff;">
+                            {{ lesson.level }}
+                        </span>
+                    </td>
+                    <td class="text-muted">{{ cat_labels.get(lesson.category, '') }}</td>
+                    <td>
+                        {% if lesson.is_published %}
+                            <span class="badge bg-success">Опубликован</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Черновик</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ lesson.created_at.strftime('%d.%m.%Y') }}</td>
+                    <td>
+                        <div class="d-flex gap-2 align-items-center">
+                            <a href="{{ url_for('lesson_detail', lesson_id=lesson.id) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-eye"></i> Открыть
+                            </a>
+                            <form method="POST" action="{{ url_for('admin_delete_lesson', lesson_id=lesson.id) }}"
+                                  onsubmit="return confirm('Удалить урок «{{ lesson.title }}»?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-journal-x" style="font-size: 3rem; color: var(--text-muted);"></i>
+    <h5 class="mt-3">Уроков нет</h5>
+</div>
+{% endif %}
+{% endblock %}

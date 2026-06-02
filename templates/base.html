@@ -88,6 +88,11 @@
                                     Тесты
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link {{ 'active' if ep == 'admin_lessons' }}" href="{{ url_for('admin_lessons') }}">
+                                    Уроки
+                                </a>
+                            </li>
                         {% else %}
                             <li class="nav-item">
                                 <a class="nav-link {{ 'active' if ep == 'student_history' }}" href="{{ url_for('student_history') }}">

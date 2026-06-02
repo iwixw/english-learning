@@ -1201,6 +1201,28 @@ def admin_delete_test(test_id):
     return redirect(url_for("admin_tests"))
 
 
+@app.route("/admin/lessons")
+@login_required
+def admin_lessons():
+    if (err := require_admin()):
+        return err
+    lessons = Lesson.query.order_by(Lesson.created_at.desc()).all()
+    return render_template("admin/lessons.html", lessons=lessons)
+
+
+@app.route("/admin/lesson/<int:lesson_id>/delete", methods=["POST"])
+@login_required
+def admin_delete_lesson(lesson_id):
+    if (err := require_admin()):
+        return err
+    lesson = Lesson.query.get_or_404(lesson_id)
+    title = lesson.title
+    db.session.delete(lesson)
+    db.session.commit()
+    flash(f"Урок «{title}» удалён", "success")
+    return redirect(url_for("admin_lessons"))
+
+
 # ──────────────────── Init DB ────────────────────
 
 with app.app_context():
