@@ -1259,6 +1259,27 @@ with app.app_context():
                 conn.commit()
             except Exception:
                 pass
+
+        # SQLite doesn't support "ADD COLUMN IF NOT EXISTS" — add missing columns manually
+        if db.engine.dialect.name == "sqlite":
+            cols = {row[1] for row in conn.execute(db.text("PRAGMA table_info(test)"))}
+            sqlite_cols = {
+                "category": "ALTER TABLE test ADD COLUMN category VARCHAR(50) DEFAULT 'mixed'",
+                "time_limit": "ALTER TABLE test ADD COLUMN time_limit INTEGER",
+                "passage": "ALTER TABLE test ADD COLUMN passage TEXT",
+                "audio_filename": "ALTER TABLE test ADD COLUMN audio_filename VARCHAR(200)",
+                "audio_data": "ALTER TABLE test ADD COLUMN audio_data BLOB",
+                "audio_mimetype": "ALTER TABLE test ADD COLUMN audio_mimetype VARCHAR(60)",
+                "allow_retake": "ALTER TABLE test ADD COLUMN allow_retake BOOLEAN DEFAULT 1",
+            }
+            for col, ddl in sqlite_cols.items():
+                if col not in cols:
+                    try:
+                        conn.execute(db.text(ddl))
+                        conn.commit()
+                    except Exception:
+                        pass
+
     if not User.query.filter_by(username="admin").first():
         admin = User(username="admin", email="admin@englishhub.local", role="admin")
         admin.set_password("admin")
