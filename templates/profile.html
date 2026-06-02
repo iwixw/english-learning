@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }} — EnglishHub{% endblock %}
+
+{% set cat_labels = {'grammar':'Грамматика','vocabulary':'Лексика','reading':'Чтение','listening':'Аудирование','mixed':'Смешанный'} %}
+{% set role_badge = {'admin':('Администратор','bg-danger'),'teacher':('Преподаватель','bg-primary'),'student':('Ученик','bg-success')} %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="javascript:history.back()" class="text-decoration-none text-muted">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+</div>
+
+<!-- Profile header -->
+<div class="card mb-4 overflow-hidden">
+    <div style="background: linear-gradient(135deg, #6d28d9, #0ea5e9); height: 6px;"></div>
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+            <div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-size:2rem;font-weight:800;flex-shrink:0;box-shadow:0 6px 20px rgba(124,58,237,0.3);">
+                {{ user.username[0] | upper }}
+            </div>
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <h3 class="fw-800 mb-0">{{ user.username }}</h3>
+                    <span class="badge {{ role_badge.get(user.role,('',''))[1] }}">{{ role_badge.get(user.role,('',''))[0] }}</span>
+                </div>
+                <div class="d-flex gap-3 text-muted small flex-wrap">
+                    {% if user.role == 'student' %}
+                        <span><i class="bi bi-journal-check"></i> {{ summary.unique_tests }} пройдено тестов</span>
+                        <span><i class="bi bi-award"></i> {{ unlocked_count }} / {{ achievements | length }} достижений</span>
+                    {% else %}
+                        <span><i class="bi bi-journal-text"></i> {{ tests | length }} опубликованных тестов</span>
+                        <span><i class="bi bi-people"></i> {{ unique_students }} уникальных учеников</span>
+                    {% endif %}
+                    <span><i class="bi bi-calendar3"></i> На платформе с {{ user.created_at.strftime('%d.%m.%Y') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ════════════════ STUDENT PROFILE ════════════════ #}
+{% if user.role == 'student' %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-number">{{ summary.unique_tests }}</div><div class="stat-label">Пройдено тестов</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-number">{{ summary.total_attempts }}</div><div class="stat-label">Всего попыток</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-number">{{ summary.avg_pct | pct }}%</div><div class="stat-label">Средний балл</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-number">{{ summary.perfect_count }}</div><div class="stat-label">Идеальных (100%)</div></div></div>
+</div>
+
+<!-- Achievements -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-700 mb-0">Достижения</h5>
+    <span class="badge bg-secondary">{{ unlocked_count }} / {{ achievements | length }}</span>
+</div>
+<div class="row g-3">
+    {% for a in achievements %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 achievement-card {{ 'unlocked' if a.unlocked else 'locked' }}">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="achievement-icon" style="
+                        background: {{ a.bg if a.unlocked else '#f1f0f7' }};
+                        color: {{ a.color if a.unlocked else '#aaa' }};
+                        {% if a.unlocked %}box-shadow: 0 4px 14px {{ a.bg }};{% endif %}
+                    ">
+                        <i class="bi {{ a.icon }}"></i>
+                    </div>
+                    <div class="flex-fill">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="fw-700" style="color: {{ 'var(--text)' if a.unlocked else 'var(--text-muted)' }};">{{ a.name }}</div>
+                            {% if a.unlocked %}
+                                <i class="bi bi-check-circle-fill text-success ms-2 flex-shrink-0"></i>
+                            {% else %}
+                                <i class="bi bi-lock-fill text-muted ms-2 flex-shrink-0" style="font-size:.85rem;"></i>
+                            {% endif %}
+                        </div>
+                        <div class="text-muted small mt-1">{{ a.desc }}</div>
+                        <div class="mt-2">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:.75rem;color:var(--text-muted);">
+                                <span>{{ a.progress[0] }} / {{ a.progress[1] }}</span>
+                                <span>{{ (a.progress[0] / a.progress[1] * 100) | round | int }}%</span>
+                            </div>
+                            <div style="height:5px;background:#f0eef8;border-radius:99px;overflow:hidden;">
+                                <div style="height:100%;
+                                    width:{{ [a.progress[0] / a.progress[1] * 100, 100] | min | round | int }}%;
+                                    background:{{ 'linear-gradient(90deg,' + a.color + ',' + a.bg + ')' if a.unlocked else '#ddd' }};
+                                    border-radius:99px;transition:width .6s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# ════════════════ TEACHER / ADMIN PROFILE ════════════════ #}
+{% else %}
+
+{% if tests %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-700 mb-0">Тесты</h5>
+    <span class="badge bg-secondary">{{ tests | length }}</span>
+</div>
+<div class="row g-3">
+    {% for test in tests %}
+    <div class="col-md-6 col-lg-4">
+        <div class="test-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex gap-1 flex-wrap">
+                    <span class="badge badge-{{ test.difficulty }}">
+                        {{ {'easy':'Лёгкий','medium':'Средний','hard':'Сложный'}[test.difficulty] }}
+                    </span>
+                    <span class="badge" style="background:#ede9fe;color:#5b21b6;">
+                        {{ cat_labels.get(test.category, '') }}
+                    </span>
+                </div>
+                <div class="d-flex gap-1 align-items-center">
+                    {% if test.time_limit %}
+                        <span class="badge" style="background:#fef3c7;color:#92400e;">
+                            <i class="bi bi-clock"></i> {{ test.time_limit }}м
+                        </span>
+                    {% endif %}
+                    {% if current_user.role == 'student' and test.id in my_results %}
+                        <span class="badge bg-success"><i class="bi bi-check-lg"></i></span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="test-title">{{ test.title }}</div>
+            <div class="text-muted small mb-2">
+                <i class="bi bi-question-circle"></i> {{ test.questions.count() }} вопросов
+                &middot;
+                <i class="bi bi-people"></i> {{ test.results.count() }} прохождений
+            </div>
+
+            {% if test.description %}
+                <p class="text-muted small mb-2">{{ test.description[:120] }}{% if test.description|length > 120 %}...{% endif %}</p>
+            {% endif %}
+
+            <div class="test-actions">
+                {% if current_user.role == 'student' %}
+                    {% if test.id in my_results %}
+                        {% set last = my_results[test.id] %}
+                        <div class="mb-2">
+                            <small class="text-muted">Последний результат:</small>
+                            <span class="badge {% if last.percentage >= 80 %}bg-success{% elif last.percentage >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                {{ last.percentage | pct }}%
+                            </span>
+                        </div>
+                        <a href="{{ url_for('take_test', test_id=test.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-arrow-repeat"></i> Пройти снова
+                        </a>
+                        <a href="{{ url_for('test_result', result_id=last.id) }}" class="btn btn-light btn-sm">
+                            <i class="bi bi-eye"></i> Результат
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('take_test', test_id=test.id) }}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-play-fill"></i> Начать тест
+                        </a>
+                    {% endif %}
+                {% elif current_user.role == 'teacher' and test.teacher_id == current_user.id %}
+                    <a href="{{ url_for('edit_test', test_id=test.id) }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-pencil"></i> Редактировать
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="empty-state-icon"><i class="bi bi-journal-x"></i></div>
+    <h5>Нет опубликованных тестов</h5>
+    <p class="text-muted">Пользователь ещё не опубликовал тесты.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<style>
+.achievement-card { transition: all .22s; border: 1px solid var(--border); }
+.achievement-card.unlocked { border-color: #d8b4fe; }
+.achievement-card.unlocked:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.achievement-card.locked { opacity: .7; }
+.achievement-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+</style>
+{% endblock %}

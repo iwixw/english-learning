@@ -33,7 +33,7 @@
                     <td class="text-muted">{{ user.id }}</td>
                     <td>
                         <i class="bi bi-person-circle text-muted"></i>
-                        <strong>{{ user.username }}</strong>
+                        <a href="{{ url_for('profile', user_id=user.id) }}" class="text-decoration-none" style="color:var(--text);"><strong>{{ user.username }}</strong></a>
                         {% if user.id == current_user.id %}
                             <span class="badge bg-info ms-1">Вы</span>
                         {% endif %}

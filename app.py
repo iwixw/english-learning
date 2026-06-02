@@ -489,14 +489,9 @@ def student_dashboard():
     return render_template("student/dashboard.html", tests=tests, my_results=my_results, avg_ratings=avg_ratings)
 
 
-@app.route("/student/achievements")
-@login_required
-def student_achievements():
-    if current_user.role != "student":
-        flash("Доступ только для учеников", "danger")
-        return redirect(url_for("index"))
-
-    all_results = current_user.test_results.order_by(TestResult.completed_at.asc()).all()
+def compute_builtin_achievements(user):
+    """Build the 12 standard achievements + a summary for any user (student)."""
+    all_results = user.test_results.order_by(TestResult.completed_at.asc()).all()
     total_attempts  = len(all_results)
     unique_tests    = len({r.test_id for r in all_results})
     perfect_count   = sum(1 for r in all_results if r.percentage == 100)
@@ -623,6 +618,25 @@ def student_achievements():
         },
     ]
 
+    summary = {
+        "total_attempts": total_attempts,
+        "unique_tests": unique_tests,
+        "perfect_count": perfect_count,
+        "avg_pct": avg_pct,
+    }
+    return achievements, all_results, summary
+
+
+@app.route("/student/achievements")
+@login_required
+def student_achievements():
+    if current_user.role != "student":
+        flash("Доступ только для учеников", "danger")
+        return redirect(url_for("index"))
+
+    achievements, all_results, summary = compute_builtin_achievements(current_user)
+    total_attempts = summary["total_attempts"]
+
     # ── Teacher-defined achievements ──
     all_teacher_achs = Achievement.query.all()
     # Index results by test_id for fast lookup
@@ -723,23 +737,47 @@ def student_achievements():
 @app.route("/author/<int:teacher_id>")
 @login_required
 def author_page(teacher_id):
-    teacher = User.query.get_or_404(teacher_id)
-    if teacher.role not in ("teacher", "admin"):
-        return redirect(url_for("catalog"))
-    tests = Test.query.filter_by(teacher_id=teacher_id, is_published=True).order_by(Test.created_at.desc()).all()
+    # Kept for backward compatibility — now everyone has a unified profile page
+    return redirect(url_for("profile", user_id=teacher_id))
+
+
+@app.route("/user/<int:user_id>")
+@login_required
+def profile(user_id):
+    user = User.query.get_or_404(user_id)
+
+    # Results the viewing student has on each test (to show "passed" badges)
     my_results = {}
     if current_user.role == "student":
         my_results = {
             r.test_id: r
             for r in current_user.test_results.order_by(TestResult.completed_at.asc()).all()
         }
-    # Unique students across all teacher's tests
-    unique_students = len({
-        r.student_id
-        for t in tests
-        for r in t.results.all()
-    })
-    return render_template("author_page.html", teacher=teacher, tests=tests, my_results=my_results, unique_students=unique_students)
+
+    achievements = summary = None
+    unlocked_count = 0
+    tests = []
+    unique_students = 0
+
+    if user.role == "student":
+        achievements, _all, summary = compute_builtin_achievements(user)
+        unlocked_count = sum(1 for a in achievements if a["unlocked"])
+    else:
+        # teacher / admin — show authored published tests
+        tests = Test.query.filter_by(teacher_id=user.id, is_published=True)\
+            .order_by(Test.created_at.desc()).all()
+        unique_students = len({r.student_id for t in tests for r in t.results.all()})
+
+    return render_template(
+        "profile.html",
+        user=user,
+        my_results=my_results,
+        achievements=achievements,
+        summary=summary,
+        unlocked_count=unlocked_count,
+        tests=tests,
+        unique_students=unique_students,
+    )
 
 
 def get_avg_ratings(tests):

@@ -140,7 +140,7 @@
                                     {{ c.user.username[0] | upper }}
                                 </div>
                                 <div>
-                                    <span class="fw-600">{{ c.user.username }}</span>
+                                    <a href="{{ url_for('profile', user_id=c.user.id) }}" class="fw-600 text-decoration-none" style="color:var(--text);">{{ c.user.username }}</a>
                                     {% if c.user.role == 'teacher' %}
                                         <span class="badge ms-1" style="background:#ede9fe;color:#5b21b6;font-size:.7rem;">Преподаватель</span>
                                     {% endif %}
@@ -170,7 +170,7 @@
                                         {{ r.user.username[0] | upper }}
                                     </div>
                                     <div>
-                                        <span class="fw-600">{{ r.user.username }}</span>
+                                        <a href="{{ url_for('profile', user_id=r.user.id) }}" class="fw-600 text-decoration-none" style="color:var(--text);">{{ r.user.username }}</a>
                                         <span class="badge ms-1" style="background:#ede9fe;color:#5b21b6;font-size:.7rem;">Преподаватель</span>
                                         <div class="text-muted" style="font-size:.75rem;">{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
                                     </div>

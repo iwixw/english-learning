@@ -58,7 +58,7 @@
                         <tr>
                             <td>
                                 <i class="bi bi-person-circle text-muted"></i>
-                                {{ result.student.username }}
+                                <a href="{{ url_for('profile', user_id=result.student.id) }}" class="text-decoration-none fw-600" style="color:var(--primary);">{{ result.student.username }}</a>
                             </td>
                             <td>
                                 <span class="badge bg-secondary">№{{ attempt_nums[result.id] }}</span>
@@ -105,7 +105,7 @@
                             {{ c.user.username[0] | upper }}
                         </div>
                         <div>
-                            <span class="fw-600">{{ c.user.username }}</span>
+                            <a href="{{ url_for('profile', user_id=c.user.id) }}" class="fw-600 text-decoration-none" style="color:var(--text);">{{ c.user.username }}</a>
                             <div class="text-muted" style="font-size:.75rem;">{{ c.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
                         </div>
                     </div>
@@ -129,7 +129,7 @@
                             <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0ea5e9);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.7rem;">
                                 {{ r.user.username[0] | upper }}
                             </div>
-                            <span class="fw-600 small">{{ r.user.username }}</span>
+                            <a href="{{ url_for('profile', user_id=r.user.id) }}" class="fw-600 small text-decoration-none" style="color:var(--text);">{{ r.user.username }}</a>
                             <span class="text-muted" style="font-size:.72rem;">{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
                         </div>
                         <form method="POST" action="{{ url_for('delete_comment', comment_id=r.id) }}"
