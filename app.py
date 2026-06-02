@@ -761,7 +761,10 @@ def get_avg_ratings(tests):
 def catalog():
     tests = Test.query.filter_by(is_published=True).order_by(Test.created_at.desc()).all()
     avg_ratings = get_avg_ratings(tests)
-    return render_template("catalog.html", tests=tests, avg_ratings=avg_ratings)
+    lessons = Lesson.query.filter_by(is_published=True).order_by(Lesson.created_at.desc()).all()
+    tab = request.args.get("tab", "tests")
+    return render_template("catalog.html", tests=tests, avg_ratings=avg_ratings,
+                           lessons=lessons, active_tab=tab)
 
 
 @app.route("/student/history")

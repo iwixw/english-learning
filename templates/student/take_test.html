@@ -69,7 +69,7 @@
             <!-- Counter -->
             <div class="px-4 py-2 d-flex justify-content-between align-items-center" style="font-size:.85rem;color:var(--text-muted);">
                 <span id="questionCounter">Вопрос <b>1</b> из {{ questions|length }}</span>
-                <span id="scoreCounter" class="fw-600" style="color:#10b981;">✓ 0 правильно</span>
+                <span id="scoreCounter" class="fw-600" style="color:#10b981;"><i class="bi bi-check-circle-fill"></i> 0 правильно</span>
             </div>
         </div>
 
@@ -197,7 +197,7 @@ document.querySelectorAll('.option-btn').forEach(btn => {
             fb.innerHTML = '<i class="bi bi-x-circle-fill"></i> <b>Неверно.</b> Правильный ответ: <b>' + optLabels[rightAnswer] + '</b>';
         }
 
-        scoreEl.textContent = '✓ ' + correct + ' правильно';
+        scoreEl.innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + correct + ' правильно';
         document.getElementById('nextBtn_' + slide).style.display = 'block';
     });
 });

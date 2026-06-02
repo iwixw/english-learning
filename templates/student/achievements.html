@@ -25,14 +25,14 @@
             </div>
             <div class="col-md-6 text-md-end mt-3 mt-md-0">
                 {% if unlocked_count == achievements | length %}
-                    <div style="font-size:3rem;">🏆</div>
-                    <div class="fw-600" style="opacity:.9;">Все достижения получены!</div>
+                    <div style="font-size:2.8rem;line-height:1;"><i class="bi bi-trophy-fill"></i></div>
+                    <div class="fw-600 mt-1" style="opacity:.9;">Все достижения получены!</div>
                 {% elif unlocked_count == 0 and total_attempts == 0 %}
-                    <div style="font-size:2.5rem;">🎯</div>
-                    <div style="opacity:.85;">Пройдите первый тест, чтобы начать!</div>
+                    <div style="font-size:2.4rem;line-height:1;"><i class="bi bi-bullseye"></i></div>
+                    <div class="mt-1" style="opacity:.85;">Пройдите первый тест, чтобы начать!</div>
                 {% else %}
-                    <div style="font-size:2.5rem;">⚡</div>
-                    <div style="opacity:.85;">Осталось ещё {{ achievements|length - unlocked_count }}</div>
+                    <div style="font-size:2.4rem;line-height:1;"><i class="bi bi-lightning-charge-fill"></i></div>
+                    <div class="mt-1" style="opacity:.85;">Осталось ещё {{ achievements|length - unlocked_count }}</div>
                 {% endif %}
             </div>
         </div>

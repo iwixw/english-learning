@@ -88,6 +88,12 @@ main { flex: 1; }
 
 .nav-link:hover { color: var(--primary) !important; background: var(--primary-glow); }
 
+.nav-link.active {
+    color: var(--primary) !important;
+    background: var(--primary-glow);
+    font-weight: 600;
+}
+
 .dropdown-menu {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);

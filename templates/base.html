@@ -48,69 +48,55 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 {% if current_user.is_authenticated %}
+                    {% set ep = request.endpoint %}
                     <!-- Nav links (center) -->
                     <ul class="navbar-nav mx-auto gap-1">
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if ep in ['catalog', 'lessons_list', 'lesson_detail'] }}" href="{{ url_for('catalog') }}">
+                                Каталог
+                            </a>
+                        </li>
                         {% if current_user.role == 'teacher' %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('teacher_dashboard') }}">
-                                    <i class="bi bi-easel"></i> Мои тесты
+                                <a class="nav-link {{ 'active' if ep == 'teacher_dashboard' }}" href="{{ url_for('teacher_dashboard') }}">
+                                    Мои тесты
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('teacher_lessons') }}">
-                                    <i class="bi bi-book-half"></i> Уроки
+                                <a class="nav-link {{ 'active' if ep in ['teacher_lessons', 'create_lesson', 'teacher_edit_lesson'] }}" href="{{ url_for('teacher_lessons') }}">
+                                    Мои уроки
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('catalog') }}">
-                                    <i class="bi bi-grid"></i> Каталог
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('teacher_achievements') }}">
-                                    <i class="bi bi-award"></i> Достижения
+                                <a class="nav-link {{ 'active' if ep == 'teacher_achievements' }}" href="{{ url_for('teacher_achievements') }}">
+                                    Достижения
                                 </a>
                             </li>
                         {% elif current_user.role == 'admin' %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
-                                    <i class="bi bi-shield-lock"></i> Панель
+                                <a class="nav-link {{ 'active' if ep == 'admin_dashboard' }}" href="{{ url_for('admin_dashboard') }}">
+                                    Панель
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_users') }}">
-                                    <i class="bi bi-people"></i> Пользователи
+                                <a class="nav-link {{ 'active' if ep == 'admin_users' }}" href="{{ url_for('admin_users') }}">
+                                    Пользователи
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('admin_tests') }}">
-                                    <i class="bi bi-journal-text"></i> Тесты
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('catalog') }}">
-                                    <i class="bi bi-grid"></i> Каталог
+                                <a class="nav-link {{ 'active' if ep == 'admin_tests' }}" href="{{ url_for('admin_tests') }}">
+                                    Тесты
                                 </a>
                             </li>
                         {% else %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('lessons_list') }}">
-                                    <i class="bi bi-book-half"></i> Уроки
+                                <a class="nav-link {{ 'active' if ep == 'student_history' }}" href="{{ url_for('student_history') }}">
+                                    История
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('student_dashboard') }}">
-                                    <i class="bi bi-mortarboard"></i> Тесты
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('student_history') }}">
-                                    <i class="bi bi-journal-check"></i> История
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('student_achievements') }}">
-                                    <i class="bi bi-trophy"></i> Достижения
+                                <a class="nav-link {{ 'active' if ep == 'student_achievements' }}" href="{{ url_for('student_achievements') }}">
+                                    Достижения
                                 </a>
                             </li>
                         {% endif %}
