@@ -5,3 +5,6 @@ app.db
 static/audio/
 .env
 instance/
+
+# Локальная служебная папка
+.claude/
